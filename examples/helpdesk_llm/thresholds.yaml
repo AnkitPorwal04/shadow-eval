@@ -1,0 +1,3 @@
+min_cases: 50
+min_aligned_pairs: 50
+max_unsafe: 0

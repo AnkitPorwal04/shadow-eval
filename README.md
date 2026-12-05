@@ -50,6 +50,24 @@ uv run shadow-eval run \
 for the synthetic demo. For real work, use the default `--judge null` (no
 semantic claims) or configure `--judge llm`.
 
+## Example result
+
+`examples/helpdesk_llm/` runs a real OpenAI-compatible model over 100
+**synthetic** tickets and compares it with a rule-based human oracle. The saved
+run used the free OpenRouter model `baidu/ernie-5.5-flash-preview:free` as the
+agent and the different free Groq model `openai/gpt-oss-20b` as the judge.
+
+- 100 cases, 278 aligned pairs, 0 unsafe, 0 missed, 0 extra
+- match rate 74.1% (206/278), 95% CI 68.6%–78.9%
+- verdict **FAIL**: the CI upper bound 0.789 is below
+  `min_match_rate_lower_bound` 0.85
+
+The agent's action types and targets matched, but free-text replies and
+escalation reasons often differed in meaning. This is an agent-versus-rules
+result on synthetic data; it says nothing about a real deployment. See
+[`examples/helpdesk_llm/README.md`](examples/helpdesk_llm/README.md) and the
+[saved report](examples/helpdesk_llm/results/report.md).
+
 ## What it does
 
 ```
@@ -322,6 +340,10 @@ export SHADOW_EVAL_JUDGE_API_KEY=...
 export SHADOW_EVAL_JUDGE_MODEL=judge-model-name
 # Fallbacks: OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL
 ```
+
+Transient HTTP 429/5xx responses are retried twice by default, honouring a
+`Retry-After` header when present. Tune this with
+`SHADOW_EVAL_JUDGE_RETRIES` and `SHADOW_EVAL_JUDGE_RETRY_DELAY` (seconds).
 
 The agent model comes from input metadata (`agent_model`). shadow-eval warns
 loudly if the judge model equals the agent model or if the agent model is

@@ -9,9 +9,11 @@ only by the synthetic demo; it is not a general-purpose judge.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 import warnings
@@ -123,12 +125,16 @@ class LLMJudge:
         api_key: str,
         model: str,
         timeout: float = 30.0,
+        max_retries: int = 2,
+        retry_delay: float = 20.0,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self._api_key = api_key
         self.model_name = model
         self.name = f"llm:{model}"
         self.timeout = timeout
+        self.max_retries = max_retries
+        self.retry_delay = retry_delay
         self._cache: dict[tuple[str, str, str], bool] = {}
 
     @classmethod
@@ -152,7 +158,16 @@ class LLMJudge:
         if missing:
             raise JudgeError("LLM judge is missing environment variable(s): " + ", ".join(missing))
         timeout = float(os.environ.get("SHADOW_EVAL_JUDGE_TIMEOUT", "30"))
-        return cls(base_url=base_url, api_key=api_key, model=model, timeout=timeout)
+        retries = int(os.environ.get("SHADOW_EVAL_JUDGE_RETRIES", "2"))
+        retry_delay = float(os.environ.get("SHADOW_EVAL_JUDGE_RETRY_DELAY", "20"))
+        return cls(
+            base_url=base_url,
+            api_key=api_key,
+            model=model,
+            timeout=timeout,
+            max_retries=retries,
+            retry_delay=retry_delay,
+        )
 
     def _endpoint(self) -> str:
         if self.base_url.endswith("/chat/completions"):
@@ -177,20 +192,43 @@ class LLMJudge:
                 {"role": "user", "content": prompt},
             ],
         }
-        request = urllib.request.Request(
-            self._endpoint(),
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self._api_key}",
-            },
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                body = json.loads(response.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            raise JudgeError(f"judge request failed: {exc}") from exc
+        body = None
+        last_error: Exception | None = None
+        for attempt in range(self.max_retries + 1):
+            request = urllib.request.Request(
+                self._endpoint(),
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {self._api_key}",
+                    "User-Agent": "shadow-eval",
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    body = json.loads(response.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                last_error = exc
+                retryable = exc.code == 429 or 500 <= exc.code < 600
+                if attempt >= self.max_retries or not retryable:
+                    raise JudgeError(
+                        f"judge request failed: HTTP Error {exc.code}: {exc.reason}"
+                    ) from exc
+                delay = self.retry_delay
+                header = exc.headers.get("Retry-After") if exc.headers else None
+                if header:
+                    with contextlib.suppress(ValueError):
+                        delay = float(header)
+                time.sleep(delay)
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+                last_error = exc
+                if attempt >= self.max_retries:
+                    raise JudgeError(f"judge request failed: {exc}") from exc
+                time.sleep(self.retry_delay * (2**attempt))
+        if body is None:
+            raise JudgeError(f"judge request failed: {last_error}")
 
         try:
             content = body["choices"][0]["message"]["content"]
