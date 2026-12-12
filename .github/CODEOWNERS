@@ -1,0 +1,9 @@
+# Review ownership for safety-critical modules and repository infrastructure.
+/src/shadow_eval/policy.py @farhan-t-dev
+/src/shadow_eval/classify.py @farhan-t-dev
+/src/shadow_eval/verdict.py @farhan-t-dev
+/src/shadow_eval/metrics.py @farhan-t-dev
+/src/shadow_eval/align.py @farhan-t-dev
+/src/shadow_eval/normalise.py @farhan-t-dev
+/tests/gold/ @farhan-t-dev
+/.github/ @farhan-t-dev

@@ -215,3 +215,18 @@ before large changes.
 - Do not add a dependency unless the standard library and existing deps cannot
   do the job.
 - Do not remove or weaken a limitation or warning without evidence.
+
+## Review rules
+
+- Keep at most one open pull request at a time that touches the core modules:
+  `metrics.py`, `pipeline.py`, `models.py`, or `report.py`. Split unrelated
+  changes so reviewers can reason about one behavioural change at a time.
+- Rebase on `main` before requesting review, and again if `main` moves while the
+  PR is open.
+- Never edit an existing test to make it pass without explaining why in the PR.
+  If an expected value must change, state the old and new value and the reason.
+- Bug fixes add a gold-set case under `tests/gold/` that fails before the fix
+  and passes after it.
+- Safety-critical files (`policy.py`, `classify.py`, `verdict.py`, `metrics.py`,
+  `align.py`, `normalise.py`, and `tests/gold/`) get line-by-line review by a
+  code owner before merge.
