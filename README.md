@@ -126,6 +126,7 @@ shadow-eval --help
 ## Commands
 
 ```bash
+shadow-eval --version
 shadow-eval run --agent A.jsonl --human H.jsonl \
   --policy policy.yaml --thresholds thresholds.yaml --out report/
 shadow-eval validate FILE
