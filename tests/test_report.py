@@ -232,6 +232,41 @@ def test_rendered_report_names_filters_tables_and_diff_headers(tmp_path: Path) -
     assert 'status.textContent = visible + " of " + cards.length + " cases shown"' in html
 
 
+def test_rendered_reviewer_tables_have_accessible_names(tmp_path: Path) -> None:
+    paths = basic_files(tmp_path)
+    second = write_jsonl(
+        tmp_path / "second.jsonl",
+        [{
+            "case_id": "c1",
+            "action_type": "refund",
+            "target": "order-1",
+            "amount": "10.00",
+            "text": "Refund approved",
+        }],
+    )
+    result = run_files(
+        agent_path=paths["agent"],
+        human_path=paths["human"],
+        policy_path=paths["policy"],
+        thresholds_path=paths["thresholds"],
+        normalizers_path=paths["normalizers"],
+        reviewer_paths=[second],
+    )
+    html = render_html(build_payload(result))
+    elements = []
+
+    class Tags(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            elements.append((tag, dict(attrs)))
+
+    Tags().feed(html)
+    ids = {attrs["id"] for _, attrs in elements if "id" in attrs}
+    tables = [attrs for tag, attrs in elements if tag == "table"]
+    assert len(tables) > 0
+    assert all(attrs.get("aria-label") or attrs.get("aria-labelledby") in ids for attrs in tables)
+    assert ("h2", {"id": "reviewer-agreement-heading"}) in elements
+
+
 def test_canary_csv_does_not_mix_cases_whose_redacted_ids_match(tmp_path: Path) -> None:
     paths = basic_files(tmp_path)
     actions = [

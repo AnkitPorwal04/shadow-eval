@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
 from helpers import basic_files, write_jsonl
 from typer.testing import CliRunner
 
@@ -52,6 +53,102 @@ def test_run_writes_json_report_and_passes(tmp_path: Path) -> None:
         assert "case bootstrap" in (
             tmp_path / "out" / f"report.{suffix}"
         ).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("second_option", ["--human2", "--reviewer"])
+def test_run_reports_all_pairs_and_pooled_reviewer_agreement(
+    tmp_path: Path, second_option: str
+) -> None:
+    paths = basic_files(tmp_path)
+    human_rows = [
+        json.loads(line) for line in paths["human"].read_text(encoding="utf-8").splitlines()
+        if not line.startswith('{"_type":')
+    ]
+    second = write_jsonl(tmp_path / "second.jsonl", [human_rows[0], human_rows[0]])
+    third = write_jsonl(tmp_path / "third.jsonl", [human_rows[1]])
+    output = tmp_path / "out"
+    result = runner.invoke(app, [
+        "run", "--agent", str(paths["agent"]), "--human", str(paths["human"]),
+        second_option, str(second), "--reviewer", str(third),
+        "--policy", str(paths["policy"]), "--thresholds", str(paths["thresholds"]),
+        "--normalizers", str(paths["normalizers"]), "--out", str(output),
+    ])
+    assert result.exit_code == 0, result.output
+    payload = json.loads((output / "report.json").read_text(encoding="utf-8"))
+    panel = payload["reviewer_baseline"]
+    assert [row["file"] for row in panel["reviewers"]] == [
+        "human.jsonl", "second.jsonl", "third.jsonl",
+    ]
+    assert [(row["left"], row["right"]) for row in panel["pairs"]] == [(1, 2), (1, 3), (2, 3)]
+    first_pair = panel["pairs"][0]["comparison"]
+    if second_option == "--human2":
+        assert first_pair == payload["metrics"]["baseline"]
+    else:
+        assert payload["metrics"]["baseline"] is None
+    assert first_pair["aligned_pairs"] == 1
+    assert first_pair["labels"]["extra"] == first_pair["labels"]["missed"] == 1
+    assert "only 2 case(s)" in first_pair["warning"]
+    assert [row["match"]["denominator"] for row in panel["reviewers"]] == [2, 1, 1]
+    assert [row["unaligned"] for row in panel["reviewers"]] == [3, 5, 4]
+    for suffix in ("md", "html"):
+        report = (output / f"report.{suffix}").read_text(encoding="utf-8")
+        assert "Reviewer agreement" in report
+        assert "second.jsonl" in report and "third.jsonl" in report
+        if suffix == "html":
+            assert 'aria-labelledby="reviewer-agreement-heading"' in report
+            assert 'aria-label="Reviewer pair agreement"' in report
+
+
+def test_run_rejects_duplicate_reviewer_inputs(tmp_path: Path) -> None:
+    paths = basic_files(tmp_path)
+    second = write_jsonl(tmp_path / "second.jsonl", [])
+    base = [
+        "run",
+        "--agent", str(paths["agent"]),
+        "--human", str(paths["human"]),
+        "--policy", str(paths["policy"]),
+        "--thresholds", str(paths["thresholds"]),
+        "--normalizers", str(paths["normalizers"]),
+        "--out", str(tmp_path / "out"),
+    ]
+    cases = [
+        ["--reviewer", str(paths["human"])],
+        ["--reviewer", str(second), "--reviewer", str(second)],
+        ["--human2", str(second), "--reviewer", str(second)],
+    ]
+    for extra in cases:
+        result = runner.invoke(app, [*base, *extra])
+        assert result.exit_code == 3, result.output
+        assert "duplicate reviewer input" in result.stderr
+
+
+def test_reviewer_with_zero_aligned_pairs_has_undefined_rate(tmp_path: Path) -> None:
+    paths = basic_files(tmp_path)
+    isolated = write_jsonl(
+        tmp_path / "isolated.jsonl",
+        [{
+            "case_id": "c3",
+            "action_type": "reply",
+            "target": "customer",
+            "text": "Unmatched case",
+        }],
+    )
+    output = tmp_path / "out"
+    result = runner.invoke(app, [
+        "run", "--agent", str(paths["agent"]), "--human", str(paths["human"]),
+        "--reviewer", str(isolated),
+        "--policy", str(paths["policy"]), "--thresholds", str(paths["thresholds"]),
+        "--normalizers", str(paths["normalizers"]), "--out", str(output),
+    ])
+    assert result.exit_code == 0, result.output
+    payload = json.loads((output / "report.json").read_text(encoding="utf-8"))
+    isolated_row = payload["reviewer_baseline"]["reviewers"][-1]
+    assert isolated_row["match"]["denominator"] == 0
+    assert isolated_row["match"]["count"] == 0
+    assert isolated_row["match"]["rate"] is None
+    assert isolated_row["unaligned"] > 0
+    assert "undefined" in (output / "report.md").read_text(encoding="utf-8")
+    assert "0/0" in (output / "report.html").read_text(encoding="utf-8")
 
 
 def test_run_with_cases_manifest_counts_no_action_cases(tmp_path: Path) -> None:

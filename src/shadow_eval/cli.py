@@ -126,6 +126,9 @@ def run(
     baseline: Path | None = typer.Option(
         None, "--human2", help="Second human log for baseline"
     ),
+    reviewers: list[Path] | None = typer.Option(
+        None, "--reviewer", help="Additional human reviewer log. Repeat for more reviewers."
+    ),
     cases: Path | None = typer.Option(
         None, "--cases", help="Case manifest (one case_id per line or JSONL)"
     ),
@@ -160,6 +163,7 @@ def run(
             judge=_judge(judge_name),
             seed=seed,
             baseline_path=baseline,
+            reviewer_paths=reviewers,
             agent_format=agent_format,
             human_format=human_format,
             baseline_format=baseline_format,
