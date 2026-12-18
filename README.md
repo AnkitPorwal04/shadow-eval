@@ -154,6 +154,8 @@ Useful `run` options:
 - `--case-id-field FIELD` and `--case-map mapping.yaml` for the experimental
   Foreguard adapter
 - `--human-csv-map mapping.yaml` for CSV column names
+- `--agent-field-map mapping.yaml` and `--human-field-map mapping.yaml` for
+  explicitly selected values in the primary JSONL inputs
 
 ## Input formats
 
@@ -183,6 +185,51 @@ metadata.
 `file` (path), `actions` (action count), `cases` (distinct case ID count),
 `synthetic` (boolean), `agent_model` (string or null), and `notes` (list of strings).
 Success exits 0. Parse errors go to stderr and exit 1.
+
+#### Map a nested JSONL value
+
+Put this record in `agent.jsonl`.
+
+```json
+{"case_id":"case-001","action_type":"reply","target":"inbox","payload":{"body":"Hello"}}
+```
+
+Put this record in `human.jsonl`.
+
+```json
+{"case_id":"case-001","action_type":"reply","target":"inbox","message":{"body":"Hello"}}
+```
+
+Define the agent mapping in `agent-map.yaml`.
+
+```yaml
+fields:
+  text: payload.body
+```
+
+Define the human mapping in `human-map.yaml`.
+
+```yaml
+fields:
+  text: message.body
+```
+
+Validate each mapping, then run with your usual policy and thresholds.
+
+```bash
+shadow-eval validate agent.jsonl --source agent --field-map agent-map.yaml
+shadow-eval validate human.jsonl --source human --field-map human-map.yaml
+shadow-eval run --agent agent.jsonl --human human.jsonl \
+  --agent-field-map agent-map.yaml --human-field-map human-map.yaml \
+  --policy policy.yaml --thresholds thresholds.yaml --out report/
+```
+
+Each path starts at the original JSON object. Dots step through object keys.
+A mapped value may be a string, number, boolean, or explicit JSON `null`.
+Missing paths, arrays, objects, and destination names that collide with an
+existing top-level or explicit field or an envelope key produce an error
+with the input file and line number. Each record remains intact in `raw`.
+Nested values enter `fields` only when the map selects them.
 
 ### CSV (human side)
 

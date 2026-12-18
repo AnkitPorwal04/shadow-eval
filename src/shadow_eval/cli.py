@@ -141,6 +141,12 @@ def run(
     csv_map: Path | None = typer.Option(
         None, "--human-csv-map", help="CSV column mapping YAML"
     ),
+    agent_field_map: Path | None = typer.Option(
+        None, "--agent-field-map", help="Agent JSONL field mapping YAML"
+    ),
+    human_field_map: Path | None = typer.Option(
+        None, "--human-field-map", help="Human JSONL field mapping YAML"
+    ),
 ) -> None:
     """Run the full pipeline and write reports."""
 
@@ -161,6 +167,8 @@ def run(
             case_map=case_map,
             csv_map=csv_map,
             cases_path=cases,
+            agent_field_map=agent_field_map,
+            human_field_map=human_field_map,
         )
         report_paths = write_reports(result, out, redact=redact)
     except ShadowEvalError as exc:
@@ -202,6 +210,7 @@ def validate(
     case_map: Path | None = typer.Option(None, "--case-map", exists=True),
     csv_map: Path | None = typer.Option(None, "--csv-map", exists=True),
     json_output: bool = typer.Option(False, "--json", help="Print one JSON object"),
+    field_map: Path | None = typer.Option(None, "--field-map", help="JSONL field mapping YAML"),
 ) -> None:
     """Parse and validate one input file without running the evaluation."""
 
@@ -215,6 +224,7 @@ def validate(
                     case_id_field=case_id_field,
                     case_map=case_map,
                     csv_map=csv_map,
+                    field_map=field_map,
                 )
             except ShadowEvalError as exc:
                 if "conflicts" not in str(exc):
@@ -226,6 +236,7 @@ def validate(
                     case_id_field=case_id_field,
                     case_map=case_map,
                     csv_map=csv_map,
+                    field_map=field_map,
                 )
         else:
             if source not in ("agent", "human"):
@@ -237,6 +248,7 @@ def validate(
                 case_id_field=case_id_field,
                 case_map=case_map,
                 csv_map=csv_map,
+                field_map=field_map,
             )
     except ShadowEvalError as exc:
         typer.echo(f"error: {exc}", err=True)
