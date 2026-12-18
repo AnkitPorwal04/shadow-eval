@@ -10,8 +10,11 @@ only by the synthetic demo; it is not a general-purpose judge.
 from __future__ import annotations
 
 import contextlib
+import http.client
 import json
+import math
 import os
+import random
 import re
 import time
 import urllib.error
@@ -20,6 +23,13 @@ import warnings
 from typing import Protocol, runtime_checkable
 
 from shadow_eval.exceptions import JudgeError
+
+_DEFAULT_TIMEOUT = 30.0
+_DEFAULT_RETRIES = 2
+_DEFAULT_REQUEST_CAP = 200
+_DEFAULT_RETRY_DELAY = 0.5
+_MAX_RETRIES = 8
+_MAX_RETRY_DELAY = 4.0
 
 _STOPWORDS = {
     "a",
@@ -124,10 +134,23 @@ class LLMJudge:
         base_url: str,
         api_key: str,
         model: str,
-        timeout: float = 30.0,
-        max_retries: int = 2,
-        retry_delay: float = 20.0,
+        timeout: float = _DEFAULT_TIMEOUT,
+        max_retries: int = _DEFAULT_RETRIES,
+        retry_delay: float = _DEFAULT_RETRY_DELAY,
+        max_requests: int = _DEFAULT_REQUEST_CAP,
     ) -> None:
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise JudgeError("SHADOW_EVAL_JUDGE_TIMEOUT must be a positive, finite number")
+        if not 0 <= max_retries <= _MAX_RETRIES:
+            raise JudgeError(
+                f"SHADOW_EVAL_JUDGE_MAX_RETRIES must be between 0 and {_MAX_RETRIES}"
+            )
+        if not math.isfinite(retry_delay) or retry_delay < 0:
+            raise JudgeError(
+                "SHADOW_EVAL_JUDGE_RETRY_DELAY must be a non-negative, finite number"
+            )
+        if max_requests <= 0:
+            raise JudgeError("SHADOW_EVAL_JUDGE_MAX_REQUESTS must be a positive integer")
         self.base_url = base_url.rstrip("/")
         self._api_key = api_key
         self.model_name = model
@@ -135,7 +158,22 @@ class LLMJudge:
         self.timeout = timeout
         self.max_retries = max_retries
         self.retry_delay = retry_delay
+        self.max_requests = max_requests
         self._cache: dict[tuple[str, str, str], bool] = {}
+        self.start_run()
+
+    def start_run(self) -> None:
+        """Reset usage for a new evaluation while retaining cached verdicts."""
+        self._requests = self._retries = self._cache_hits = self._cache_misses = 0
+
+    @property
+    def statistics(self) -> dict[str, int]:
+        return {
+            "requests": self._requests,
+            "retries": self._retries,
+            "cache_hits": self._cache_hits,
+            "cache_misses": self._cache_misses,
+        }
 
     @classmethod
     def from_env(cls) -> LLMJudge:
@@ -157,22 +195,90 @@ class LLMJudge:
         ]
         if missing:
             raise JudgeError("LLM judge is missing environment variable(s): " + ", ".join(missing))
-        timeout = float(os.environ.get("SHADOW_EVAL_JUDGE_TIMEOUT", "30"))
-        retries = int(os.environ.get("SHADOW_EVAL_JUDGE_RETRIES", "2"))
-        retry_delay = float(os.environ.get("SHADOW_EVAL_JUDGE_RETRY_DELAY", "20"))
-        return cls(
-            base_url=base_url,
-            api_key=api_key,
-            model=model,
-            timeout=timeout,
-            max_retries=retries,
-            retry_delay=retry_delay,
-        )
+        options: dict[str, float | int] = {}
+        for option, names, default, parser in (
+            ("timeout", ("SHADOW_EVAL_JUDGE_TIMEOUT",), _DEFAULT_TIMEOUT, float),
+            (
+                "max_retries",
+                ("SHADOW_EVAL_JUDGE_MAX_RETRIES", "SHADOW_EVAL_JUDGE_RETRIES"),
+                _DEFAULT_RETRIES,
+                int,
+            ),
+            (
+                "max_requests",
+                ("SHADOW_EVAL_JUDGE_MAX_REQUESTS",),
+                _DEFAULT_REQUEST_CAP,
+                int,
+            ),
+            (
+                "retry_delay",
+                ("SHADOW_EVAL_JUDGE_RETRY_DELAY",),
+                _DEFAULT_RETRY_DELAY,
+                float,
+            ),
+        ):
+            name = next(
+                (candidate for candidate in names if candidate in os.environ), names[0]
+            )
+            raw = os.environ.get(name, str(default))
+            try:
+                options[option] = parser(raw)
+            except ValueError as exc:
+                raise JudgeError(f"{name} must be a {parser.__name__}") from exc
+        return cls(base_url=base_url, api_key=api_key, model=model, **options)
 
     def _endpoint(self) -> str:
         if self.base_url.endswith("/chat/completions"):
             return self.base_url
         return f"{self.base_url}/chat/completions"
+
+    def _backoff_delay(self, attempt: int) -> float:
+        ceiling = min(_MAX_RETRY_DELAY, self.retry_delay * (2**attempt))
+        return random.uniform(0, ceiling)
+
+    def _send(self, request: urllib.request.Request) -> bytes:
+        delay = 0.0
+        for attempt in range(self.max_retries + 1):
+            if self._requests >= self.max_requests:
+                raise JudgeError(f"LLM judge request cap reached ({self.max_requests} attempts)")
+            if attempt:
+                self._retries += 1
+                time.sleep(delay)
+            self._requests += 1
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    return response.read()
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+                reason = exc.reason
+                headers = exc.headers
+                with contextlib.suppress(Exception):
+                    exc.close()
+                if (status != 429 and not 500 <= status <= 599) or attempt == self.max_retries:
+                    raise JudgeError(
+                        f"judge request failed with HTTP {status} "
+                        f"(HTTP Error {status}: {reason})"
+                    ) from exc
+                delay = self._backoff_delay(attempt)
+                header = headers.get("Retry-After") if headers else None
+                if header:
+                    with contextlib.suppress(TypeError, ValueError):
+                        parsed = float(header)
+                        if math.isfinite(parsed) and parsed >= 0:
+                            delay = parsed
+            except urllib.error.URLError as exc:
+                if not isinstance(exc.reason, TimeoutError):
+                    raise JudgeError("judge network request failed") from exc
+                if attempt == self.max_retries:
+                    raise JudgeError("judge request timed out") from exc
+                delay = self._backoff_delay(attempt)
+            except TimeoutError as exc:
+                if attempt == self.max_retries:
+                    raise JudgeError("judge request timed out") from exc
+                delay = self._backoff_delay(attempt)
+            except (OSError, http.client.HTTPException, ValueError) as exc:
+                raise JudgeError("judge network request failed") from exc
+        raise AssertionError("unreachable after bounded judge attempts")
 
     def _request(self, field: str, left: str, right: str) -> bool:
         prompt = (
@@ -192,9 +298,7 @@ class LLMJudge:
                 {"role": "user", "content": prompt},
             ],
         }
-        body = None
-        last_error: Exception | None = None
-        for attempt in range(self.max_retries + 1):
+        try:
             request = urllib.request.Request(
                 self._endpoint(),
                 data=json.dumps(payload).encode("utf-8"),
@@ -205,30 +309,12 @@ class LLMJudge:
                 },
                 method="POST",
             )
-            try:
-                with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                    body = json.loads(response.read().decode("utf-8"))
-                break
-            except urllib.error.HTTPError as exc:
-                last_error = exc
-                retryable = exc.code == 429 or 500 <= exc.code < 600
-                if attempt >= self.max_retries or not retryable:
-                    raise JudgeError(
-                        f"judge request failed: HTTP Error {exc.code}: {exc.reason}"
-                    ) from exc
-                delay = self.retry_delay
-                header = exc.headers.get("Retry-After") if exc.headers else None
-                if header:
-                    with contextlib.suppress(ValueError):
-                        delay = float(header)
-                time.sleep(delay)
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-                last_error = exc
-                if attempt >= self.max_retries:
-                    raise JudgeError(f"judge request failed: {exc}") from exc
-                time.sleep(self.retry_delay * (2**attempt))
-        if body is None:
-            raise JudgeError(f"judge request failed: {last_error}")
+        except ValueError as exc:
+            raise JudgeError("invalid LLM judge endpoint") from exc
+        try:
+            body = json.loads(self._send(request).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise JudgeError("judge response was not valid JSON") from exc
 
         try:
             content = body["choices"][0]["message"]["content"]
@@ -240,18 +326,22 @@ class LLMJudge:
         try:
             parsed = json.loads(text)
         except json.JSONDecodeError as exc:
-            raise JudgeError(f"judge did not return JSON: {text[:200]!r}") from exc
+            raise JudgeError("judge did not return a valid JSON verdict") from exc
         if isinstance(parsed, bool):
             return parsed
-        if not isinstance(parsed, dict) or "same_meaning" not in parsed:
-            raise JudgeError(f"judge JSON lacks same_meaning: {parsed!r}")
-        return bool(parsed["same_meaning"])
+        if not isinstance(parsed, dict) or not isinstance(parsed.get("same_meaning"), bool):
+            raise JudgeError("judge JSON must contain a boolean same_meaning")
+        return parsed["same_meaning"]
 
     def same_meaning(self, field: str, left: str, right: str) -> bool | None:
         key = (field, left, right)
-        if key not in self._cache:
-            self._cache[key] = self._request(field, left, right)
-        return self._cache[key]
+        if key in self._cache:
+            self._cache_hits += 1
+            return self._cache[key]
+        self._cache_misses += 1
+        verdict = self._request(field, left, right)
+        self._cache[key] = verdict
+        return verdict
 
 
 def judge_warnings(judge: Judge, agent_model: str | None) -> list[str]:

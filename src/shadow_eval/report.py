@@ -128,6 +128,8 @@ def build_payload(
     }
     if evaluation.reviewer_baseline is not None:
         payload["reviewer_baseline"] = evaluation.reviewer_baseline.model_dump(mode="json")
+    if evaluation.judge_statistics is not None:
+        payload["metadata"]["judge_statistics"] = evaluation.judge_statistics
     return redact_data(payload) if redact else payload
 
 
@@ -248,6 +250,14 @@ def render_markdown(payload: dict[str, Any]) -> str:
         ("Agent model", payload["metadata"]["agent_model"] or "unknown"),
         ("Canary seed", payload["canary"]["seed"]),
     ]
+    judge_stats = payload["metadata"].get("judge_statistics")
+    if judge_stats is not None:
+        rows.extend([
+            ("Judge HTTP attempts", judge_stats["requests"]),
+            ("Judge retries", judge_stats["retries"]),
+            ("Judge cache hits", judge_stats["cache_hits"]),
+            ("Judge cache misses", judge_stats["cache_misses"]),
+        ])
     for label, value in rows:
         lines.append(f"| {_md(label)} | {_md(value)} |")
     lines.append("")

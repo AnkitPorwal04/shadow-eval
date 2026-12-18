@@ -223,6 +223,7 @@ class Evaluation(BaseModel):
     judge_name: str
     judge_model: str | None = None
     reviewer_baseline: ReviewerBaseline | None = None
+    judge_statistics: dict[str, int] | None = None
     seed: int
     warnings: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
