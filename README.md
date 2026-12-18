@@ -412,7 +412,7 @@ Verdicts compare 95% intervals with the thresholds, not point estimates:
 
 ## Reports and redaction
 
-`run` writes three files to `--out`:
+`run` writes four files to `--out`:
 
 - `report.json` — machine-readable source of truth;
 - `report.md` — summary, failing reasons, canary, non-identical cases,
@@ -420,6 +420,7 @@ Verdicts compare 95% intervals with the thresholds, not point estimates:
 - `report.html` — a single file with inline CSS and minimal inline JS; verdict
   banner, summary, per-case side-by-side diffs filterable by label, canary,
   warnings, limitations.
+- `canary.csv` — the selected case IDs, pipe-separated labels, and pair counts.
 
 Emails and phone-like strings (7–15 digits, excluding ISO dates and datetimes)
 are redacted by default in **all** report formats. Redaction is a best-effort
