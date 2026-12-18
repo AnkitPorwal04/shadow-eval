@@ -41,3 +41,4 @@ are called out rather than presented as fact.
 - Baseline warnings trigger below 20 cases — a fixed, documented heuristic matching the spec's warning requirement.
 - Unsafe policy lists are compared after the same identifier normalisation as action types/targets — avoids case/whitespace false negatives.
 - Protect ISO spans before scanning remaining text, and preserve two-decimal amounts — avoids adjacent-date phone leakage and ordinary amount false positives; numeric identifiers remain ambiguous.
+- Missed and extra rates include seeded case-bootstrap intervals to preserve within-case dependence while retaining the Wilson fields.
