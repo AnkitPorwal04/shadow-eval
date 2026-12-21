@@ -1,0 +1,14 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security reporting
+    url: https://github.com/farhan-t-dev/shadow-eval/blob/main/SECURITY.md
+    about: Read this before sharing any vulnerability details.
+  - name: Contributing
+    url: https://github.com/farhan-t-dev/shadow-eval/blob/main/CONTRIBUTING.md
+    about: Check the contribution and testing workflow.
+  - name: Examples
+    url: https://github.com/farhan-t-dev/shadow-eval/tree/main/examples
+    about: Start a reproduction with sample data.
+  - name: Issue drafts
+    url: https://github.com/farhan-t-dev/shadow-eval/tree/main/docs/issues
+    about: Check existing proposals for related work.

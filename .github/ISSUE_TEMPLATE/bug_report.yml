@@ -1,0 +1,58 @@
+name: Bug report
+description: Reproduce an unexpected result with synthetic data.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not post API keys, secrets or real customer data. Replace sensitive values in commands and output.
+        For suspected vulnerabilities, follow [private reporting instructions](https://github.com/farhan-t-dev/shadow-eval/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: shadow-eval version or commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, Python and uv versions
+      description: Include your installation method if you did not use uv.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Exact command and options with placeholders
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal synthetic or fully redacted reproduction
+      description: Include the smallest input and configuration needed to reproduce the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected and actual behaviour
+      value: |
+        Expected:
+
+        Actual:
+    validations:
+      required: true
+  - type: input
+    id: exit-code
+    attributes:
+      label: Process exit code
+      description: If unavailable, explain how the run ended.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Relevant report fields
+      description: Paste just the affected metric, verdict or other synthetic fields. Omit full reports.
