@@ -42,3 +42,4 @@ are called out rather than presented as fact.
 - Unsafe policy lists are compared after the same identifier normalisation as action types/targets — avoids case/whitespace false negatives.
 - Protect ISO spans before scanning remaining text, and preserve two-decimal amounts — avoids adjacent-date phone leakage and ordinary amount false positives; numeric identifiers remain ambiguous.
 - Missed and extra rates include seeded case-bootstrap intervals to preserve within-case dependence while retaining the Wilson fields.
+- `report.json` contract is defined by Pydantic `ReportPayload` (`src/shadow_eval/report_schema.py`) and exported to `docs/report.schema.json` — reuses existing Pydantic v2 dependency with zero new packages, keeps runtime validation and published JSON Schema in sync via tests, and avoids hand-maintained schema drift.

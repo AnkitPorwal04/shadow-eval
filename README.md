@@ -512,7 +512,7 @@ Verdicts compare 95% intervals with the thresholds, not point estimates:
 
 `run` writes four files to `--out`:
 
-- `report.json` — machine-readable source of truth;
+- `report.json` — machine-readable source of truth (validated against the versioned contract in [`docs/report.schema.json`](docs/report.schema.json) generated from `ReportPayload` in `src/shadow_eval/report_schema.py`; `schema_version` bumps major on breaking changes and minor on additive optional fields);
 - `report.md` — summary, failing reasons, canary, non-identical cases,
   limitations;
 - `report.html` — a single file with inline CSS and minimal inline JS; verdict
