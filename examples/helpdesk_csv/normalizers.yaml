@@ -1,0 +1,14 @@
+action_type: identifier
+target: identifier
+unknown_field: text
+fields:
+  amount:
+    normalizer: currency
+    numeric_tolerance: 0.01
+  currency: identifier
+  text:
+    normalizer: text
+    free_text: true
+  reason:
+    normalizer: text
+    free_text: true

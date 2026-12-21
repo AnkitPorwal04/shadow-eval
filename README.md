@@ -247,7 +247,8 @@ fields:
   text: Reply body
 ```
 
-Metadata for CSV lives in a sidecar: `H.csv.meta.json`.
+Metadata for CSV lives in a sidecar: `H.csv.meta.json`. See the runnable
+offline example in [`examples/helpdesk_csv/README.md`](examples/helpdesk_csv/README.md).
 
 ### Foreguard ledger (experimental, unverified)
 

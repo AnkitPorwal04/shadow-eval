@@ -1,0 +1,5 @@
+{
+  "synthetic": true,
+  "dataset": "helpdesk-csv-example-v1",
+  "source_system": "synthetic-spreadsheet-export"
+}
