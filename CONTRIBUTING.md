@@ -202,8 +202,12 @@ report payload. Never hide a failing reason.
 
 ## Issues
 
+For suspected vulnerabilities, read [SECURITY.md](SECURITY.md) before posting.
+For other reports, [choose a bug or feature form](https://github.com/farhan-t-dev/shadow-eval/issues/new/choose)
+and use synthetic examples.
+
 See [`docs/issues/`](docs/issues/) for scoped work. Issues labelled
-`good-first-issue` are intended to be self-contained; `help-wanted` issues need
+`good first issue` are intended to be self-contained; `help wanted` issues need
 design or external verification. If you pick one up, comment with your plan
 before large changes.
 

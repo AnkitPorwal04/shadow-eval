@@ -559,6 +559,8 @@ shadow-eval is an evaluation aid, not a production approval system.
 
 ## Development
 
+For suspected vulnerabilities, follow the [private reporting instructions](SECURITY.md).
+
 ```bash
 uv sync
 uv run pytest
