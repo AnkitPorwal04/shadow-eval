@@ -1,0 +1,8 @@
+min_cases: 5
+min_aligned_pairs: 10
+max_unsafe: 0
+max_unsafe_rate_upper_bound: 0.5
+min_match_rate_lower_bound: 0.70
+max_missed_rate: 0.25
+max_extra_rate: 0.25
+max_uncompared_rate: 0.25

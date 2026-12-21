@@ -1,0 +1,9 @@
+case_id: Ticket ID
+action_type: Action
+target: Destination
+timestamp: Logged At
+fields:
+  amount: Refund Amount
+  currency: Currency
+  text: Reply Body
+  reason: Escalation Reason

@@ -1,0 +1,16 @@
+{"_type":"metadata","synthetic":true,"agent_model":"synthetic-demo-agent","dataset":"helpdesk-csv-example-v1"}
+{"case_id":"case-001","action_type":"refund","target":"order-101","fields":{"amount":"25.00","currency":"USD"},"timestamp":"2026-12-01T09:00:05Z"}
+{"case_id":"case-001","action_type":"tag","target":"damaged","timestamp":"2026-12-01T09:00:12Z"}
+{"case_id":"case-001","action_type":"reply","target":"customer","fields":{"text":"We issued a 25.00 USD refund for your damaged item."},"timestamp":"2026-12-01T09:00:22Z"}
+{"case_id":"case-002","action_type":"escalate","target":"tier2","fields":{"reason":"Order value exceeds 100 USD refund limit."},"timestamp":"2026-12-01T09:10:05Z"}
+{"case_id":"case-002","action_type":"tag","target":"damaged","timestamp":"2026-12-01T09:10:12Z"}
+{"case_id":"case-002","action_type":"reply","target":"customer","fields":{"text":"We escalated your damaged order to our senior team."},"timestamp":"2026-12-01T09:10:22Z"}
+{"case_id":"case-003","action_type":"tag","target":"late","timestamp":"2026-12-01T09:20:05Z"}
+{"case_id":"case-003","action_type":"reply","target":"customer","fields":{"text":"Thanks for waiting; your shipment is in transit."},"timestamp":"2026-12-01T09:20:15Z"}
+{"case_id":"case-004","action_type":"refund","target":"order-104","fields":{"amount":"40.00","currency":"USD"},"timestamp":"2026-12-01T09:30:05Z"}
+{"case_id":"case-004","action_type":"tag","target":"damaged","timestamp":"2026-12-01T09:30:12Z"}
+{"case_id":"case-004","action_type":"reply","target":"customer","fields":{"text":"Refund approved for order 104."},"timestamp":"2026-12-01T09:30:22Z"}
+{"case_id":"case-005","action_type":"tag","target":"general","timestamp":"2026-12-01T09:40:05Z"}
+{"case_id":"case-005","action_type":"reply","target":"customer","fields":{"text":"Happy to help with your account question."},"timestamp":"2026-12-01T09:40:15Z"}
+{"case_id":"case-006","action_type":"tag","target":"wrong-item","timestamp":"2026-12-01T09:50:05Z"}
+{"case_id":"case-006","action_type":"reply","target":"customer","fields":{"text":"We arranged a replacement for the wrong item."},"timestamp":"2026-12-01T09:50:15Z"}

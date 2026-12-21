@@ -1,0 +1,16 @@
+Ticket ID,Action,Destination,Logged At,Refund Amount,Currency,Reply Body,Escalation Reason
+case-001,refund,order-101,2026-12-01T09:00:00Z,25.00,USD,,
+case-001,tag,damaged,2026-12-01T09:00:10Z,,,,
+case-001,reply,customer,2026-12-01T09:00:20Z,,,We issued a 25.00 USD refund for your damaged item.,
+case-002,escalate,tier2,2026-12-01T09:10:00Z,,,,Order value exceeds 100 USD refund limit.
+case-002,tag,damaged,2026-12-01T09:10:10Z,,,,
+case-002,reply,customer,2026-12-01T09:10:20Z,,,We escalated your damaged order to our senior team.,
+case-003,tag,late,2026-12-01T09:20:00Z,,,,
+case-003,reply,customer,2026-12-01T09:20:10Z,,,Thanks for waiting; your shipment is in transit.,
+case-004,refund,order-104,2026-12-01T09:30:00Z,40.00,USD,,
+case-004,tag,damaged,2026-12-01T09:30:10Z,,,,
+case-004,reply,customer,2026-12-01T09:30:20Z,,,Refund approved for order 104.,
+case-005,tag,general,2026-12-01T09:40:00Z,,,,
+case-005,reply,customer,2026-12-01T09:40:10Z,,,Happy to help with your account question.,
+case-006,tag,wrong-item,2026-12-01T09:50:00Z,,,,
+case-006,reply,customer,2026-12-01T09:50:10Z,,,We arranged a replacement for the wrong item.,
