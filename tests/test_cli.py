@@ -494,3 +494,73 @@ def test_run_can_disable_redaction(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     report = (tmp_path / "out" / "report.json").read_text(encoding="utf-8")
     assert "alice@example.com" in report
+
+
+def _reviewer_cli_args(tmp_path: Path, config: Path) -> list[str]:
+    paths = basic_files(tmp_path)
+    return [
+        "run", "--agent", str(paths["agent"]), "--human", str(paths["human"]),
+        "--policy", str(paths["policy"]), "--thresholds", str(paths["thresholds"]),
+        "--normalizers", str(paths["normalizers"]), "--out", str(tmp_path / "out"),
+        "--reviewer-config", str(config), "--baseline-format", "jsonl",
+    ]
+
+
+def test_reviewer_config_mixes_mapped_csv_and_jsonl(tmp_path: Path) -> None:
+    config_dir = tmp_path / "panel"
+    config_dir.mkdir()
+    (config_dir / "mapped.csv").write_text(
+        "ticket,action,entity,timestamp,amount,text\n"
+        "c1,refund,order-1,2026-01-01T00:00:00Z,10.00,Refund approved\n",
+        encoding="utf-8",
+    )
+    (config_dir / "columns.yaml").write_text(
+        "case_id: ticket\naction_type: action\ntarget: entity\n", encoding="utf-8"
+    )
+    write_jsonl(config_dir / "isolated.jsonl", [
+        {"case_id": "c3", "action_type": "reply", "target": "customer"}
+    ])
+    write_jsonl(config_dir / "nested.jsonl", [{
+        "case_id": "c2", "action_type": "reply", "target": "customer",
+        "message": {"body": "Hello there"},
+    }])
+    (config_dir / "fields.yaml").write_text(
+        "fields:\n  text: message.body\n", encoding="utf-8"
+    )
+    config = config_dir / "reviewers.yaml"
+    config.write_text(
+        "reviewers:\n"
+        "  - {path: mapped.csv, format: csv, csv_map: columns.yaml}\n"
+        "  - {path: isolated.jsonl, format: jsonl}\n"
+        "  - {path: nested.jsonl, format: jsonl, field_map: fields.yaml}\n",
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, _reviewer_cli_args(tmp_path, config))
+    assert result.exit_code == 0, result.output
+    report = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
+    reviewers = report["reviewer_baseline"]["reviewers"]
+    assert [row["file"] for row in reviewers] == [
+        "human.jsonl", "mapped.csv", "isolated.jsonl", "nested.jsonl"
+    ]
+    assert reviewers[1]["match"]["denominator"] == 1
+    assert reviewers[2]["match"]["rate"] is None
+    assert reviewers[3]["match"]["count"] == 1
+
+
+@pytest.mark.parametrize(("content", "message"), [
+    ("reviewers: [", "reviewers.yaml"),
+    ("reviewers: [{path: x.csv}]", "format"),
+    ("reviewers: [{path: x.csv, format: yaml}]", "format"),
+    ("reviewers: [{path: x.jsonl, format: jsonl, csv_map: m.yaml}]", "csv_map"),
+    ("reviewers: [{path: human.jsonl, format: jsonl}]", "duplicate reviewer input"),
+    ("reviewers: [{path: missing.csv, format: csv}]", "missing.csv"),
+])
+def test_invalid_reviewer_config_names_the_problem(
+    tmp_path: Path, content: str, message: str
+) -> None:
+    config = tmp_path / "reviewers.yaml"
+    config.write_text(content, encoding="utf-8")
+    result = runner.invoke(app, _reviewer_cli_args(tmp_path, config))
+    assert result.exit_code == 3, result.output
+    assert message in result.stderr
+    assert not (tmp_path / "out" / "report.json").exists()

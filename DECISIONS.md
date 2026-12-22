@@ -42,3 +42,5 @@ are called out rather than presented as fact.
 - Unsafe policy lists are compared after the same identifier normalisation as action types/targets — avoids case/whitespace false negatives.
 - Protect ISO spans before scanning remaining text, and preserve two-decimal amounts — avoids adjacent-date phone leakage and ordinary amount false positives; numeric identifiers remain ambiguous.
 - Missed and extra rates include seeded case-bootstrap intervals to preserve within-case dependence while retaining the Wilson fields.
+
+- Per-reviewer YAML keeps each export format and mapping together while preserving existing CLI flags.
