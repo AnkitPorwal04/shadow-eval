@@ -285,7 +285,11 @@ def run_files(
                     field_map=item.field_map,
                 )
             except AdapterError as exc:
-                raise AdapterError(f"reviewer {item.path}: {exc}") from exc
+                detail = str(exc)
+                reviewer_path = str(Path(item.path))
+                if detail.startswith((f"{reviewer_path}:", f"cannot read {reviewer_path}:")):
+                    raise
+                raise AdapterError(f"reviewer {item.path}: {detail}") from exc
             reviewer_logs.append((Path(item.path).name, reviewer.actions))
             notes.extend(reviewer.notes)
     manifest_cases = load_case_manifest(cases_path) if cases_path is not None else None

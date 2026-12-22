@@ -467,9 +467,10 @@ present, then each `--reviewer`. Additional logs use `--baseline-format`.
 Using `--human2` alone still produces the two-log baseline.
 Each reviewer must supply a distinct input file.
 
-For mixed exports, add `--reviewer-config reviewers.yaml`. Paths are relative
-to that YAML file. Configured reviewers are appended after plain `--reviewer`
-entries and must specify their own format; they do not inherit baseline maps.
+For mixed exports, add `--reviewer-config reviewers.yaml`. Data and mapping
+paths may be absolute or relative to that YAML file. Configured reviewers are
+appended after plain `--reviewer` entries and must specify their own format;
+they do not inherit baseline maps.
 
 ```yaml
 reviewers:

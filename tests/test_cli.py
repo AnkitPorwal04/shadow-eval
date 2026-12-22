@@ -9,6 +9,7 @@ from typer.testing import CliRunner
 
 from shadow_eval import __version__
 from shadow_eval.cli import app
+from shadow_eval.exceptions import ExperimentalWarning
 
 runner = CliRunner()
 
@@ -563,4 +564,60 @@ def test_invalid_reviewer_config_names_the_problem(
     result = runner.invoke(app, _reviewer_cli_args(tmp_path, config))
     assert result.exit_code == 3, result.output
     assert message in result.stderr
+    assert not (tmp_path / "out" / "report.json").exists()
+
+def test_reviewer_config_loads_foreguard_with_absolute_path(tmp_path: Path) -> None:
+    config_dir = tmp_path / "panel"
+    config_dir.mkdir()
+    ledger = write_jsonl(tmp_path / "ledger.jsonl", [
+        {"ticket": "c2", "op": "reply", "queue": "customer", "message": "Hello there"},
+    ])
+    (config_dir / "case-map.yaml").write_text(
+        "case_id: ticket\naction_type: op\ntarget: queue\nfields:\n  text: message\n",
+        encoding="utf-8",
+    )
+    config = config_dir / "reviewers.yaml"
+    config.write_text(
+        f"reviewers:\n  - path: {json.dumps(str(ledger))}\n"
+        "    format: foreguard\n    case_map: case-map.yaml\n",
+        encoding="utf-8",
+    )
+    with pytest.warns(ExperimentalWarning):
+        result = runner.invoke(app, _reviewer_cli_args(tmp_path, config))
+    assert result.exit_code == 0, result.output
+    report = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
+    reviewers = report["reviewer_baseline"]["reviewers"]
+    assert [row["file"] for row in reviewers] == ["human.jsonl", "ledger.jsonl"]
+    assert reviewers[1]["match"]["denominator"] == 1
+    assert reviewers[1]["match"]["count"] == 1
+
+
+def test_reviewer_config_error_does_not_repeat_input_path(tmp_path: Path) -> None:
+    log = tmp_path / "broken.jsonl"
+    log.write_text("{not-json}\n", encoding="utf-8")
+    config = tmp_path / "reviewers.yaml"
+    config.write_text(
+        "reviewers: [{path: broken.jsonl, format: jsonl}]", encoding="utf-8"
+    )
+    result = runner.invoke(app, _reviewer_cli_args(tmp_path, config))
+    assert result.exit_code == 3, result.output
+    assert result.stderr.count(str(log)) == 1
+    assert "invalid JSON" in result.stderr
+    assert not (tmp_path / "out" / "report.json").exists()
+
+
+def test_reviewer_config_error_preserves_mapping_context(tmp_path: Path) -> None:
+    log = write_jsonl(tmp_path / "reviewer.jsonl", [])
+    mapping = tmp_path / "bad-map.yaml"
+    mapping.write_text("[]\n", encoding="utf-8")
+    config = tmp_path / "reviewers.yaml"
+    config.write_text(
+        "reviewers: [{path: reviewer.jsonl, format: jsonl, field_map: bad-map.yaml}]",
+        encoding="utf-8",
+    )
+    result = runner.invoke(app, _reviewer_cli_args(tmp_path, config))
+    assert result.exit_code == 3, result.output
+    assert result.stderr.count(str(log)) == 1
+    assert result.stderr.count(str(mapping)) == 1
+    assert "must contain a 'fields' mapping" in result.stderr
     assert not (tmp_path / "out" / "report.json").exists()
