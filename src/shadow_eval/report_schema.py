@@ -5,10 +5,13 @@ so downstream consumers can validate reports or generate typed clients without
 introducing an extra schema dependency.
 
 Compatibility policy for ``schema_version``:
+- Validation is strict (``extra="forbid"``, exact ``Literal["1.0"]``
+  ``schema_version``), so consumers should validate against the schema matching
+  their report's ``schema_version``.
 - Major bump (e.g. ``1.0`` -> ``2.0``): removing or renaming fields, changing a
   field's type, or tightening an enum/required constraint.
-- Minor bump (e.g. ``1.0`` -> ``1.1``): adding optional fields that keep
-  existing ``1.0`` consumers working unchanged.
+- Minor bump (e.g. ``1.0`` -> ``1.1``): adding optional fields under a new
+  schema version snapshot.
 """
 
 from __future__ import annotations
@@ -46,6 +49,15 @@ class ReportInputs(BaseModel):
     baseline: str | None = None
 
 
+class JudgeStatistics(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    requests: int
+    retries: int
+    cache_hits: int
+    cache_misses: int
+
+
 class ReportMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -55,7 +67,7 @@ class ReportMetadata(BaseModel):
     judge: str
     judge_model: str | None = None
     seed: int
-    judge_statistics: dict[str, int] | None = None
+    judge_statistics: JudgeStatistics | None = None
 
 
 class ReportActionView(BaseModel):

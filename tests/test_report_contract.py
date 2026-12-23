@@ -3,12 +3,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+from pydantic import ValidationError
+
 from shadow_eval.config import NormalizerConfig, Policy
 from shadow_eval.demo import run_demo
 from shadow_eval.models import Action, InputMetadata, Source, Thresholds
 from shadow_eval.pipeline import RunResult, evaluate
-from shadow_eval.report import build_payload
-from shadow_eval.report_schema import REPORT_SCHEMA_VERSION, ReportPayload
+from shadow_eval.report import build_payload, render_markdown
+from shadow_eval.report_schema import REPORT_SCHEMA_VERSION, JudgeStatistics, ReportPayload
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = ROOT / "docs" / "report.schema.json"
@@ -70,7 +73,7 @@ def test_report_with_llm_judge_statistics_matches_contract() -> None:
     evaluation = evaluation.model_copy(
         update={
             "judge_statistics": {
-                "http_attempts": 1,
+                "requests": 1,
                 "retries": 0,
                 "cache_hits": 0,
                 "cache_misses": 1,
@@ -81,12 +84,40 @@ def test_report_with_llm_judge_statistics_matches_contract() -> None:
         RunResult(evaluation=evaluation, agent_path="agent.jsonl", human_path="human.jsonl")
     )
     parsed = ReportPayload.model_validate(payload)
-    assert parsed.metadata.judge_statistics == {
-        "http_attempts": 1,
-        "retries": 0,
-        "cache_hits": 0,
-        "cache_misses": 1,
-    }
+    assert parsed.metadata.judge_statistics == JudgeStatistics(
+        requests=1,
+        retries=0,
+        cache_hits=0,
+        cache_misses=1,
+    )
+    assert "Judge HTTP attempts" in render_markdown(payload)
+
+
+def test_report_rejects_invalid_judge_statistics_keys() -> None:
+    evaluation = evaluate(
+        [],
+        [],
+        policy=Policy(),
+        thresholds=Thresholds(min_cases=1, min_aligned_pairs=1),
+        normalizers=NormalizerConfig(),
+        agent_metadata=InputMetadata(synthetic=True),
+        human_metadata=InputMetadata(synthetic=True),
+    )
+    evaluation = evaluation.model_copy(
+        update={
+            "judge_statistics": {
+                "http_attempts": 1,
+                "retries": 0,
+                "cache_hits": 0,
+                "cache_misses": 1,
+            }
+        }
+    )
+    payload = build_payload(
+        RunResult(evaluation=evaluation, agent_path="agent.jsonl", human_path="human.jsonl")
+    )
+    with pytest.raises(ValidationError):
+        ReportPayload.model_validate(payload)
 
 
 def test_report_with_reviewer_baseline_matches_contract() -> None:

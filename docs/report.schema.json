@@ -120,6 +120,35 @@
       "title": "CaseBootstrapInterval",
       "type": "object"
     },
+    "JudgeStatistics": {
+      "additionalProperties": false,
+      "properties": {
+        "requests": {
+          "title": "Requests",
+          "type": "integer"
+        },
+        "retries": {
+          "title": "Retries",
+          "type": "integer"
+        },
+        "cache_hits": {
+          "title": "Cache Hits",
+          "type": "integer"
+        },
+        "cache_misses": {
+          "title": "Cache Misses",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "requests",
+        "retries",
+        "cache_hits",
+        "cache_misses"
+      ],
+      "title": "JudgeStatistics",
+      "type": "object"
+    },
     "Label": {
       "enum": [
         "identical",
@@ -489,17 +518,13 @@
         "judge_statistics": {
           "anyOf": [
             {
-              "additionalProperties": {
-                "type": "integer"
-              },
-              "type": "object"
+              "$ref": "#/$defs/JudgeStatistics"
             },
             {
               "type": "null"
             }
           ],
-          "default": null,
-          "title": "Judge Statistics"
+          "default": null
         }
       },
       "required": [
