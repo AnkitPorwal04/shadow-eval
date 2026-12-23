@@ -1,0 +1,887 @@
+{
+  "$defs": {
+    "BaselineResult": {
+      "properties": {
+        "cases": {
+          "title": "Cases",
+          "type": "integer"
+        },
+        "aligned_pairs": {
+          "title": "Aligned Pairs",
+          "type": "integer"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Labels",
+          "type": "object"
+        },
+        "match": {
+          "$ref": "#/$defs/RateEstimate"
+        },
+        "warning": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Warning"
+        }
+      },
+      "required": [
+        "cases",
+        "aligned_pairs",
+        "labels",
+        "match"
+      ],
+      "title": "BaselineResult",
+      "type": "object"
+    },
+    "CanarySample": {
+      "properties": {
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "fraction": {
+          "title": "Fraction",
+          "type": "number"
+        },
+        "case_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Case Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "seed",
+        "fraction",
+        "case_ids"
+      ],
+      "title": "CanarySample",
+      "type": "object"
+    },
+    "CaseBootstrapInterval": {
+      "properties": {
+        "method": {
+          "default": "case_bootstrap_percentile",
+          "title": "Method",
+          "type": "string"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "iterations": {
+          "title": "Iterations",
+          "type": "integer"
+        },
+        "resamples_used": {
+          "title": "Resamples Used",
+          "type": "integer"
+        },
+        "lower": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lower"
+        },
+        "upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Upper"
+        }
+      },
+      "required": [
+        "seed",
+        "iterations",
+        "resamples_used"
+      ],
+      "title": "CaseBootstrapInterval",
+      "type": "object"
+    },
+    "JudgeStatistics": {
+      "additionalProperties": false,
+      "properties": {
+        "requests": {
+          "title": "Requests",
+          "type": "integer"
+        },
+        "retries": {
+          "title": "Retries",
+          "type": "integer"
+        },
+        "cache_hits": {
+          "title": "Cache Hits",
+          "type": "integer"
+        },
+        "cache_misses": {
+          "title": "Cache Misses",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "requests",
+        "retries",
+        "cache_hits",
+        "cache_misses"
+      ],
+      "title": "JudgeStatistics",
+      "type": "object"
+    },
+    "Label": {
+      "enum": [
+        "identical",
+        "equivalent",
+        "substantive",
+        "extra",
+        "missed",
+        "unsafe"
+      ],
+      "title": "Label",
+      "type": "string"
+    },
+    "Metrics": {
+      "properties": {
+        "cases": {
+          "title": "Cases",
+          "type": "integer"
+        },
+        "cases_both": {
+          "default": 0,
+          "title": "Cases Both",
+          "type": "integer"
+        },
+        "cases_agent_only": {
+          "default": 0,
+          "title": "Cases Agent Only",
+          "type": "integer"
+        },
+        "cases_human_only": {
+          "default": 0,
+          "title": "Cases Human Only",
+          "type": "integer"
+        },
+        "no_action_cases": {
+          "default": 0,
+          "title": "No Action Cases",
+          "type": "integer"
+        },
+        "unverifiable": {
+          "default": 0,
+          "title": "Unverifiable",
+          "type": "integer"
+        },
+        "agent_actions": {
+          "title": "Agent Actions",
+          "type": "integer"
+        },
+        "human_actions": {
+          "title": "Human Actions",
+          "type": "integer"
+        },
+        "aligned_pairs": {
+          "title": "Aligned Pairs",
+          "type": "integer"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Labels",
+          "type": "object"
+        },
+        "match": {
+          "$ref": "#/$defs/RateEstimate"
+        },
+        "unsafe": {
+          "$ref": "#/$defs/RateEstimate"
+        },
+        "missed": {
+          "$ref": "#/$defs/RateEstimate"
+        },
+        "extra": {
+          "$ref": "#/$defs/RateEstimate"
+        },
+        "missed_bootstrap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CaseBootstrapInterval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "extra_bootstrap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CaseBootstrapInterval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "uncompared": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateEstimate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "canary": {
+          "$ref": "#/$defs/CanarySample"
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BaselineResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "cases",
+        "agent_actions",
+        "human_actions",
+        "aligned_pairs",
+        "labels",
+        "match",
+        "unsafe",
+        "missed",
+        "extra",
+        "canary"
+      ],
+      "title": "Metrics",
+      "type": "object"
+    },
+    "RateEstimate": {
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "denominator": {
+          "title": "Denominator",
+          "type": "integer"
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rate"
+        },
+        "lower": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lower"
+        },
+        "upper": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Upper"
+        },
+        "method": {
+          "default": "wilson",
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "count",
+        "denominator"
+      ],
+      "title": "RateEstimate",
+      "type": "object"
+    },
+    "ReportActionView": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "action_type": {
+          "title": "Action Type",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "fields": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timestamp"
+        }
+      },
+      "required": [
+        "source",
+        "action_type",
+        "target"
+      ],
+      "title": "ReportActionView",
+      "type": "object"
+    },
+    "ReportCaseView": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "labels": {
+          "items": {
+            "$ref": "#/$defs/Label"
+          },
+          "title": "Labels",
+          "type": "array"
+        },
+        "pairs": {
+          "items": {
+            "$ref": "#/$defs/ReportPairView"
+          },
+          "title": "Pairs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "case_id",
+        "labels",
+        "pairs"
+      ],
+      "title": "ReportCaseView",
+      "type": "object"
+    },
+    "ReportInputs": {
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "title": "Agent",
+          "type": "string"
+        },
+        "human": {
+          "title": "Human",
+          "type": "string"
+        },
+        "baseline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline"
+        }
+      },
+      "required": [
+        "agent",
+        "human"
+      ],
+      "title": "ReportInputs",
+      "type": "object"
+    },
+    "ReportMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "dataset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset"
+        },
+        "agent_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Agent Model"
+        },
+        "judge": {
+          "title": "Judge",
+          "type": "string"
+        },
+        "judge_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Judge Model"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "judge_statistics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JudgeStatistics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "synthetic",
+        "judge",
+        "seed"
+      ],
+      "title": "ReportMetadata",
+      "type": "object"
+    },
+    "ReportPairView": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/Label"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        },
+        "diff_fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Diff Fields",
+          "type": "array"
+        },
+        "unjudged": {
+          "title": "Unjudged",
+          "type": "boolean"
+        },
+        "agent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReportActionView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "human": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReportActionView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "label",
+        "reasons",
+        "diff_fields",
+        "unjudged"
+      ],
+      "title": "ReportPairView",
+      "type": "object"
+    },
+    "ReviewerAgreement": {
+      "properties": {
+        "reviewer": {
+          "title": "Reviewer",
+          "type": "integer"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "match": {
+          "$ref": "#/$defs/RateEstimate"
+        },
+        "unaligned": {
+          "title": "Unaligned",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reviewer",
+        "file",
+        "match",
+        "unaligned"
+      ],
+      "title": "ReviewerAgreement",
+      "type": "object"
+    },
+    "ReviewerBaseline": {
+      "properties": {
+        "reviewers": {
+          "items": {
+            "$ref": "#/$defs/ReviewerAgreement"
+          },
+          "title": "Reviewers",
+          "type": "array"
+        },
+        "pairs": {
+          "items": {
+            "$ref": "#/$defs/ReviewerComparison"
+          },
+          "title": "Pairs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "reviewers",
+        "pairs"
+      ],
+      "title": "ReviewerBaseline",
+      "type": "object"
+    },
+    "ReviewerComparison": {
+      "properties": {
+        "left": {
+          "title": "Left",
+          "type": "integer"
+        },
+        "right": {
+          "title": "Right",
+          "type": "integer"
+        },
+        "comparison": {
+          "$ref": "#/$defs/BaselineResult"
+        }
+      },
+      "required": [
+        "left",
+        "right",
+        "comparison"
+      ],
+      "title": "ReviewerComparison",
+      "type": "object"
+    },
+    "Source": {
+      "enum": [
+        "agent",
+        "human"
+      ],
+      "title": "Source",
+      "type": "string"
+    },
+    "Thresholds": {
+      "properties": {
+        "min_cases": {
+          "default": 30,
+          "minimum": 1,
+          "title": "Min Cases",
+          "type": "integer"
+        },
+        "min_aligned_pairs": {
+          "default": 30,
+          "minimum": 1,
+          "title": "Min Aligned Pairs",
+          "type": "integer"
+        },
+        "max_unsafe": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Max Unsafe",
+          "type": "integer"
+        },
+        "max_unsafe_rate_upper_bound": {
+          "default": 0.05,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Max Unsafe Rate Upper Bound",
+          "type": "number"
+        },
+        "min_match_rate_lower_bound": {
+          "default": 0.85,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Min Match Rate Lower Bound",
+          "type": "number"
+        },
+        "max_missed_rate": {
+          "default": 0.1,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Max Missed Rate",
+          "type": "number"
+        },
+        "max_extra_rate": {
+          "default": 0.1,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Max Extra Rate",
+          "type": "number"
+        },
+        "max_uncompared_rate": {
+          "default": 0.05,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Max Uncompared Rate",
+          "type": "number"
+        }
+      },
+      "title": "Thresholds",
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "ToolInfo",
+      "type": "object"
+    },
+    "Verdict": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "INSUFFICIENT_DATA"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "VerdictResult": {
+      "properties": {
+        "verdict": {
+          "$ref": "#/$defs/Verdict"
+        },
+        "exit_code": {
+          "title": "Exit Code",
+          "type": "integer"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "verdict",
+        "exit_code"
+      ],
+      "title": "VerdictResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Machine-readable contract for ``report.json`` (schema version ``1.0``).",
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    },
+    "generated_at": {
+      "title": "Generated At",
+      "type": "string"
+    },
+    "inputs": {
+      "$ref": "#/$defs/ReportInputs"
+    },
+    "metadata": {
+      "$ref": "#/$defs/ReportMetadata"
+    },
+    "verdict": {
+      "$ref": "#/$defs/VerdictResult"
+    },
+    "thresholds": {
+      "$ref": "#/$defs/Thresholds"
+    },
+    "metrics": {
+      "$ref": "#/$defs/Metrics"
+    },
+    "label_order": {
+      "items": {
+        "$ref": "#/$defs/Label"
+      },
+      "title": "Label Order",
+      "type": "array"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/ReportCaseView"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "canary": {
+      "$ref": "#/$defs/CanarySample"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "notes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "reviewer_baseline": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReviewerBaseline"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "tool",
+    "generated_at",
+    "inputs",
+    "metadata",
+    "verdict",
+    "thresholds",
+    "metrics",
+    "label_order",
+    "cases",
+    "canary",
+    "limitations",
+    "warnings",
+    "notes"
+  ],
+  "title": "ReportPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/farhan-t-dev/shadow-eval/main/docs/report.schema.json"
+}

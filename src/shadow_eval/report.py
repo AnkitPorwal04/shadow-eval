@@ -19,6 +19,7 @@ from shadow_eval import __version__
 from shadow_eval.models import Action, ClassifiedPair, Label
 from shadow_eval.pipeline import RunResult
 from shadow_eval.redact import redact_data
+from shadow_eval.report_schema import REPORT_SCHEMA_VERSION
 
 LIMITATIONS = [
     (
@@ -96,7 +97,7 @@ def build_payload(
     human_metadata = evaluation.human_metadata
     synthetic = metadata.synthetic or human_metadata.synthetic
     payload: dict[str, Any] = {
-        "schema_version": "1.0",
+        "schema_version": REPORT_SCHEMA_VERSION,
         "tool": {"name": "shadow-eval", "version": __version__},
         "generated_at": (generated_at or datetime.now(UTC)).isoformat(),
         "inputs": {
